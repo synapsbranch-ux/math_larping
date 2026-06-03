@@ -1,0 +1,161 @@
+// ============================================================
+//  "NEON THEOREM"  —  melodic EDM / phonk-trance loop
+//  For: math TikTok / Reels / Shorts edits (dark, futuristic, motivational)
+//  Tempo: 150 BPM  (4 beats per bar  ->  setcpm(150/4) = 37.5 cpm)
+//  Key:   C minor  |  Progression: Cm – Ab – Eb – Bb  (i – VI – III – VII)
+//  Length: ~38 cycles ≈ 60 seconds, loop-friendly
+//  Paste straight into https://strudel.cc  and press play.
+// ============================================================
+
+setcpm(150/4)
+
+// ════════════════════════════════════════════════════════════
+//  REUSABLE LAYERS  (defined once, reused per section)
+// ════════════════════════════════════════════════════════════
+
+// ---------- DRUMS ----------
+// Four-on-the-floor kick = the heartbeat of the drop
+const kick     = s("bd*4").bank("RolandTR909").gain(0.95)
+// Half-time kick for the build-up (less energy, more tension)
+const kickHalf = s("bd ~ ~ ~ bd ~ ~ ~").bank("RolandTR909").gain(0.85)
+// Clap on beats 2 & 4 = the backbeat / snare role
+const clap     = s("~ cp ~ cp").bank("RolandTR808").gain(0.7).room(0.35).rsize(2)
+// Driving 8th-note hats, accented for groove + auto-panned for width
+const hats     = s("hh*8").bank("RolandTR909").gain("[0.25 0.45]*4").pan(sine.range(0.35,0.65))
+// Open hat lift on the offbeat
+const openhat  = s("~ ~ oh ~").bank("RolandTR909").gain(0.4)
+// 16th ride shimmer for the breakdown texture
+const ride     = s("hh*16").gain(0.12).hpf(7000)
+
+// ---------- BASS ----------
+// Roots follow the chords; syncopated phonk-style 808 pattern
+const bass = note("<c2 ab1 eb2 bb1>")
+  .struct("x ~ [x x] ~ x ~ x x")
+  .s("sawtooth")
+  .lpf(700).lpenv(3).lpa(0.02).lpd(0.12)
+  .decay(0.18).sustain(0.5)
+  .gain(0.8)
+
+// ---------- PADS / CHORDS ----------
+// Warm sawtooth chord wash that defines the harmony
+const pads = note("<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>")
+  .s("sawtooth")
+  .attack(0.35).release(0.6)
+  .lpf(900).gain(0.42).room(0.6).rsize(3)
+
+// Softer / quieter pad voicing for intro & breakdown atmosphere
+const padsSoft = pads.gain(0.3).lpf(650)
+
+// ---------- LEAD MELODY ----------
+// Memorable arpeggiated hook — one shape per chord, rising contour
+const lead = note("<[c5 eb5 g5 c6] [ab4 c5 eb5 ab5] [g4 bb4 eb5 g5] [f4 bb4 d5 f5]>")
+  .s("square")
+  .gain(0.5)
+  .lpf(2600)
+  .delay(0.35).delaytime(0.1875).delayfeedback(0.3)
+  .room(0.3)
+
+// Quiet version of the lead for the intro (just a hint of the hook)
+const leadSoft = lead.gain(0.28).lpf(1400).room(0.5)
+
+// ---------- COUNTER MELODY / TEXTURE ----------
+// High plucky counter-line that answers the lead during the drop
+const counter = note("<g5 ~ c6 ~ eb6 ~ bb5 ~>")
+  .s("triangle")
+  .gain(0.32)
+  .delay(0.4).delaytime(0.125).delayfeedback(0.35)
+  .pan(0.7)
+
+// ---------- TRANSITION FX ----------
+// White-noise riser: filter + volume sweep up into the drop
+const riser = s("white").seg(16)
+  .gain(saw.range(0.05,0.5))
+  .lpf(saw.range(300,9000))
+  .room(0.4)
+// Snare/clap fill roll to slam into a new section
+const fill = s("cp*16").bank("RolandTR808").gain(saw.range(0.2,0.85)).room(0.3)
+// Reverse-style impact / downsweep on the drop hit
+const impact = s("bd").bank("RolandTR909").gain(1).lpf(2000).room(0.7).rsize(4)
+
+// ════════════════════════════════════════════════════════════
+//  ARRANGEMENT  —  the full song, section by section
+// ════════════════════════════════════════════════════════════
+
+arrange(
+
+  // ── 0–6s · INTRO ──────────────────────────────────────────
+  // Atmosphere: soft pad + a whisper of the lead hook. No drums.
+  [4, stack(
+        padsSoft,
+        leadSoft
+      )],
+
+  // ── 6–19s · BUILD-UP ──────────────────────────────────────
+  // Add half-time kick, hats, a filtered bass and a rising riser.
+  // Energy and tension climb toward the drop.
+  [8, stack(
+        padsSoft,
+        kickHalf,
+        hats.gain("[0.15 0.3]*4"),   // hats fade in quieter
+        bass.gain(0.4).lpf(450),     // bass still filtered down
+        leadSoft,
+        riser                        // tension sweep up
+      )],
+
+  // ── transition · FILL (1 cycle) ───────────────────────────
+  // One-bar clap roll + impact to launch the drop.
+  [1, stack(fill, impact)],
+
+  // ── 19–40s · MAIN DROP / CHORUS ───────────────────────────
+  // Everything on: full kick, clap, hats, open hat, fat bass,
+  // lead hook, counter melody and pads. Peak energy.
+  [12, stack(
+        kick,
+        clap,
+        hats,
+        openhat,
+        bass,
+        lead,
+        counter,
+        pads.gain(0.3)               // pads sit under the lead
+      )],
+
+  // ── 40–50s · BREAKDOWN ────────────────────────────────────
+  // Pull the drums out, let the harmony breathe. Pad + ride
+  // shimmer + the lead, all drenched in reverb. Emotional dip.
+  [6, stack(
+        pads.room(0.7).gain(0.4),
+        ride,
+        leadSoft.gain(0.35),
+        clap.gain(0.35)              // soft pulse keeps the timing
+      )],
+
+  // ── transition · RISER (1 cycle) ──────────────────────────
+  // Final tension lift back into full energy.
+  [1, stack(riser, fill.gain(saw.range(0.25,0.9)))],
+
+  // ── 50–59s · FINAL DROP ───────────────────────────────────
+  // Drop returns at full power with the counter melody up front.
+  [6, stack(
+        kick,
+        clap,
+        hats,
+        openhat,
+        bass.gain(0.85),
+        lead,
+        counter.gain(0.4),
+        pads.gain(0.3)
+      )],
+
+  // ── 59–60s+ · OUTRO / LOOP TAIL ───────────────────────────
+  // Strip back to kick + pad + one last lead note so the track
+  // resolves AND loops cleanly back to the intro.
+  [2, stack(
+        s("bd ~ ~ ~").bank("RolandTR909").gain(0.8),
+        padsSoft,
+        note("c5").s("square").gain(0.3).room(0.6).release(0.8)
+      )]
+
+)
+  // Master polish on the whole arrangement
+  .gain(0.9)
