@@ -1,0 +1,164 @@
+// ============================================================
+//  "SHADOW PROOF"  —  dark piano-trap / plugg loop  (ORIGINAL)
+//  Inspired by the *vibe* of a C-minor bouncy piano riff
+//  (harmonic color + G7->Cm tension), NOT a copy of any melody.
+//
+//  Tempo: 150 BPM  ->  setcpm(150/4) = 37.5 cpm
+//  Key:   C minor / C harmonic minor (B natural as leading tone)
+//  8-bar harmony loop:
+//    Cm | A♭ | G7 | Cm | C7 | Fm | G7 | Cm
+//  ~40 cycles ≈ 64s, loop-friendly.  Paste into https://strudel.cc
+// ============================================================
+
+setcpm(150/4)
+
+// ════════════════════════════════════════════════════════════
+//  RAW NOTE MATERIAL  (so we can reuse it in many voices)
+// ════════════════════════════════════════════════════════════
+
+// ---- MAIN PIANO HOOK ---------------------------------------
+// One short motif per bar. Built from C-minor cells with fast
+// 8th-note runs. Bar 3 & 7 use B natural + F (the G7 tension)
+// pulling into the Cm/C resolution. Original phrasing.
+const hookNotes = note(`<
+  [c5 eb5 g5 bb5 c6 ~ g5 eb5]
+  [ab4 c5 eb5 ab5 ~ eb5 c5 ab4]
+  [b4 d5 f5 g5 ~ f5 d5 b4]
+  [c5 eb5 g5 c6 g5 eb5 c5 ~]
+  [c5 e5 g5 bb5 ~ g5 e5 c5]
+  [f4 ab4 c5 f5 ~ c5 ab4 f4]
+  [b4 d5 f5 g5 b5 g5 f5 d5]
+  [c5 eb5 g5 eb5 c5 ~ ~ ~]
+>`)
+
+// ---- LOWER PIANO CHORDS (one chord per bar) ----------------
+const chordNotes = note(`<
+  [c4,eb4,g4] [ab3,c4,eb4] [g3,b3,d4,f4] [c4,eb4,g4]
+  [c4,e4,g4,bb4] [f3,ab3,c4] [g3,b3,d4,f4] [c4,eb4,g4]
+>`)
+
+// ---- BASS ROOTS (follow the harmony) -----------------------
+const bassNotes = note("<c2 ab1 g1 c2 c2 f1 g1 c2>")
+
+// ════════════════════════════════════════════════════════════
+//  VOICES  (apply sounds / effects to the material)
+// ════════════════════════════════════════════════════════════
+
+// -- PIANO HOOK: full energy, light slap delay for bounce
+const pianoHook = hookNotes.s("piano")
+  .gain(0.72).lpf(3600)
+  .delay(0.18).delaytime(0.1666).delayfeedback(0.22).room(0.18)
+
+// -- Soft/filtered hook for intro & breakdown (atmosphere)
+const pianoHookSoft = hookNotes.s("piano")
+  .gain(0.5).lpf(1500).room(0.5)
+
+// -- Octave-up shimmer counter layer for the drop
+const hookOctave = hookNotes.add(note(12)).s("triangle")
+  .gain(0.2).lpf(3500)
+  .delay(0.3).delaytime(0.125).delayfeedback(0.3).pan(0.72)
+
+// -- LOWER CHORDS: warm pad-piano bed
+const pianoChords = chordNotes.s("piano")
+  .gain(0.4).lpf(1800).room(0.35).attack(0.01).release(0.4)
+const pianoChordsSoft = chordNotes.s("piano").gain(0.34).lpf(1100).room(0.6)
+
+// -- 808 BASS: sine sub with decay, follows roots, bouncy struct
+const bass = bassNotes
+  .struct("x ~ ~ x ~ x ~ x")
+  .s("sine").attack(0.001).decay(0.34).sustain(0.25).release(0.2)
+  .lpf(520).distort(0.4).gain(0.9)
+
+// ---------- DRUMS (trap / half-time backbeat) ----------
+const kick    = s("bd ~ ~ bd ~ bd ~ ~").bank("RolandTR808").gain(1.0)
+const clap    = s("~ ~ cp ~").bank("RolandTR808").gain(0.7).room(0.2)   // snare on the 3
+const hats    = s("hh*8").bank("RolandTR808").gain("[0.18 0.34]*4")
+const hatsRun = s("hh*16").bank("RolandTR808").gain(0.22)               // 16th roll for the drop
+const openhat = s("~ ~ ~ oh").bank("RolandTR808").gain(0.32)
+const perc    = s("~ rim ~ rim").bank("RolandTR808").gain(0.28).pan(0.4) // optional percussion
+
+// ---------- TRANSITION FX ----------
+const riser  = s("white").seg(16).gain(saw.range(0.05,0.5)).lpf(saw.range(300,9000)).room(0.4)
+const fill   = s("hh*16").bank("RolandTR808").gain(saw.range(0.1,0.7))   // hat roll into the drop
+const impact = s("bd").bank("RolandTR808").gain(1).lpf(2200).room(0.6).rsize(4)
+
+// ════════════════════════════════════════════════════════════
+//  ARRANGEMENT  —  the full 60-second song
+// ════════════════════════════════════════════════════════════
+
+arrange(
+
+  // ── 0–6s · INTRO ──────────────────────────────────────────
+  // Piano hook ALONE (instantly recognizable) + soft chord bed.
+  [4, stack(
+        pianoHook,
+        pianoChordsSoft
+      )],
+
+  // ── 6–19s · BUILD-UP ──────────────────────────────────────
+  // Hats fade in, light perc, filtered bass, riser tension.
+  // Hook keeps evolving underneath.
+  [8, stack(
+        pianoHook,
+        pianoChordsSoft,
+        hats.gain("[0.12 0.22]*4"),
+        perc,
+        bass.gain(0.45).lpf(320),
+        riser
+      )],
+
+  // ── transition · FILL (1 cycle) ──────────────────────────
+  [1, stack(fill, impact)],
+
+  // ── 19–38s · MAIN DROP ────────────────────────────────────
+  // Full trap drums, 808 bass, hook at full energy, octave layer.
+  [12, stack(
+        kick,
+        clap,
+        hats,
+        openhat,
+        bass,
+        pianoChords,
+        pianoHook,
+        hookOctave            // counter / octave shimmer
+      )],
+
+  // ── 38–48s · BREAKDOWN ────────────────────────────────────
+  // Heavy drums out. Filtered piano + chords + clap pulse = space.
+  [6, stack(
+        pianoHookSoft,
+        pianoChordsSoft.room(0.7),
+        clap.gain(0.32),
+        openhat.gain(0.2)
+      )],
+
+  // ── transition · RISER (1 cycle) ──────────────────────────
+  [1, stack(riser, fill.gain(saw.range(0.15,0.85)))],
+
+  // ── 48–58s · FINAL DROP ───────────────────────────────────
+  // Energy back, add 16th hat run + perc for variation.
+  [6, stack(
+        kick,
+        clap,
+        hats,
+        hatsRun,
+        openhat,
+        perc,
+        bass.gain(0.92),
+        pianoChords,
+        pianoHook,
+        hookOctave.gain(0.24)
+      )],
+
+  // ── 58–64s · OUTRO / LOOP TAIL ────────────────────────────
+  // Strip to kick + chords + a final resolving Cm hook so the
+  // track lands AND loops cleanly back to the intro.
+  [2, stack(
+        s("bd ~ ~ ~").bank("RolandTR808").gain(0.85),
+        pianoChordsSoft,
+        note("[c5 eb5 g5 c6]").s("piano").gain(0.5).room(0.5).lpf(2600)
+      )]
+
+)
+  // Master polish + headroom so it doesn't clip
+  .gain(0.85)
