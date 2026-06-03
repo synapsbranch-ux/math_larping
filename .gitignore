@@ -1,0 +1,12 @@
+node_modules/
+remotion/node_modules/
+output/*.mp4
+output/*.webm
+__pycache__/
+*.pyc
+.manim_cache/
+media/
+.DS_Store
+*.log
+dist/
+.remotion/
